@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
-import { useLogistika, formatedDisplayDate } from '../context/LogistikaContext';
+import React, { useEffect, useState } from 'react';
+import { useLogistika, formatedDisplayDate, matchPedidoToTienda, normalizeStoreKey } from '../context/LogistikaContext';
 import { Pedido } from '../types';
 import { Camera, ArrowLeft, ArrowUpCircle, Eye, X, Image as ImageIcon, CheckCircle2 } from 'lucide-react';
 import Swal from 'sweetalert2';
@@ -18,15 +18,25 @@ export const FotoTicket: React.FC<{ lockedStore?: string }> = ({ lockedStore }) 
     subirFotoDrive
   } = useLogistika();
 
-  const [internalSelectedTienda, setInternalSelectedTienda] = useState<string>(tiendas[0]?.nombre || 'TEKNO INTERLOMAS');
+  const [internalSelectedTienda, setInternalSelectedTienda] = useState<string>(tiendas[0]?.nombre || '');
   const selectedTienda = lockedStore || internalSelectedTienda;
+
+  useEffect(() => {
+    if (lockedStore) return;
+    if (tiendas.length === 0) return;
+    const exists = tiendas.some(t => normalizeStoreKey(t.nombre) === normalizeStoreKey(internalSelectedTienda));
+    if (!exists) {
+      setInternalSelectedTienda(tiendas[0].nombre);
+    }
+  }, [lockedStore, tiendas, internalSelectedTienda]);
+
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [capturedFoto, setCapturedFoto] = useState<string | null>(null);
 
   const filterTickets = pedidos.filter(p => {
-    const isTiendaMatch = p.tienda.toUpperCase().trim() === selectedTienda.toUpperCase().trim();
-    const isParcial = p.tipo.toUpperCase().includes('PARCIAL');
+    const isTiendaMatch = matchPedidoToTienda(p, selectedTienda, tiendas);
+    const isParcial = (p.tipo || '').toUpperCase().includes('PARCIAL');
     return isTiendaMatch && isParcial;
   });
 

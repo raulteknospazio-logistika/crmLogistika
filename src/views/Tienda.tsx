@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { useLogistika, formatedDisplayDate, formatedDisplayDateTime } from '../context/LogistikaContext';
+import { useLogistika, formatedDisplayDate, formatedDisplayDateTime, matchPedidoToTienda, normalizeStoreKey } from '../context/LogistikaContext';
 import { CrmClienteLogistika, Pedido } from '../types';
 import { Plus, Search, MapPin, Phone, MessageSquare, Edit2, Calendar, FileText, X, Check, Eye, Upload, AlertTriangle, Camera, CheckCircle2, ExternalLink, UserCheck, Unlink } from 'lucide-react';
 import Swal from 'sweetalert2';
@@ -23,8 +23,17 @@ export const Tienda: React.FC<{ lockedStore?: string }> = ({ lockedStore }) => {
     buscarClientesCRM
   } = useLogistika();
 
-  const [internalTiendaSelec, setInternalTiendaSelec] = useState<string>(tiendas[0]?.nombre || 'TEKNO INTERLOMAS');
+  const [internalTiendaSelec, setInternalTiendaSelec] = useState<string>(tiendas[0]?.nombre || '');
   const tiendaSelec = lockedStore || internalTiendaSelec;
+
+  useEffect(() => {
+    if (lockedStore) return;
+    if (tiendas.length === 0) return;
+    const exists = tiendas.some(t => normalizeStoreKey(t.nombre) === normalizeStoreKey(internalTiendaSelec));
+    if (!exists) {
+      setInternalTiendaSelec(tiendas[0].nombre);
+    }
+  }, [lockedStore, tiendas, internalTiendaSelec]);
   const [buscar, setBuscar] = useState<string>('');
   const [soloPorCorregir, setSoloPorCorregir] = useState(false);
   
@@ -65,11 +74,11 @@ export const Tienda: React.FC<{ lockedStore?: string }> = ({ lockedStore }) => {
   const [isZoomed, setIsZoomed] = useState(false);
   const [zoomPos, setZoomPos] = useState({ x: 0, y: 0 });
 
-  const activeSiglas = tiendas.find(t => t.nombre === tiendaSelec)?.siglas || 'TIV';
+  const activeSiglas = tiendas.find(t => normalizeStoreKey(t.nombre) === normalizeStoreKey(tiendaSelec))?.siglas || 'TIV';
 
-  const filterPedidos = pedidos.filter(p => p.tienda.toUpperCase() === tiendaSelec.toUpperCase());
-  const corregirCount = filterPedidos.filter(p => p.estatus.toUpperCase() === 'CORREGIR DATOS').length;
-  const recargadosTiendaCount = filterPedidos.filter(p => p.estatus.toUpperCase() === 'RECARGADO').length;
+  const filterPedidos = pedidos.filter(p => matchPedidoToTienda(p, tiendaSelec, tiendas));
+  const corregirCount = filterPedidos.filter(p => (p.estatus || '').toUpperCase() === 'CORREGIR DATOS').length;
+  const recargadosTiendaCount = filterPedidos.filter(p => (p.estatus || '').toUpperCase() === 'RECARGADO').length;
 
   const displayPedidos = filterPedidos
     .filter(p => !soloPorCorregir || p.estatus.toUpperCase() === 'CORREGIR DATOS')
@@ -418,9 +427,14 @@ export const Tienda: React.FC<{ lockedStore?: string }> = ({ lockedStore }) => {
               onChange={(e) => setInternalTiendaSelec(e.target.value)}
               className="block w-full bg-slate-800 border border-slate-700 text-slate-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-teal-500 font-semibold"
             >
-              {tiendas.map(t => (
-                <option key={t.nombre} value={t.nombre}>{t.nombre}</option>
-              ))}
+              {tiendas.map(t => {
+                const count = pedidos.filter(p => matchPedidoToTienda(p, t.nombre, tiendas)).length;
+                return (
+                  <option key={t.rhId || t.nombre} value={t.nombre}>
+                    {t.nombre}{count > 0 ? ` (${count})` : ''}
+                  </option>
+                );
+              })}
             </select>
           )}
         </div>

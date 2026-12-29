@@ -50,6 +50,61 @@ const TIENDA_RH_REVERSE: Record<string, string> = Object.fromEntries(
   Object.entries(TIENDA_RH_MAP).map(([nombre, rh]) => [rh.toLowerCase(), nombre])
 );
 
+export const normalizeStoreKey = (val?: string | null): string => {
+  return String(val || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toUpperCase();
+};
+
+export const matchPedidoToTienda = (
+  pedido: Pick<Pedido, 'tienda' | 'sucursalRhId' | 'sucursalOriginal'>,
+  tiendaNombre: string,
+  tiendasList: TiendaConfig[]
+): boolean => {
+  const targetNorm = normalizeStoreKey(tiendaNombre);
+  if (!targetNorm) return false;
+
+  const selectedTienda = tiendasList.find(t =>
+    normalizeStoreKey(t.nombre) === targetNorm ||
+    (t.rhId && t.rhId.trim().toLowerCase() === targetNorm.toLowerCase())
+  );
+
+  const targetRh = (
+    selectedTienda?.rhId ||
+    TIENDA_RH_MAP[targetNorm] ||
+    ''
+  ).trim().toLowerCase();
+
+  const pedidoRh = (
+    pedido.sucursalRhId ||
+    TIENDA_RH_MAP[normalizeStoreKey(pedido.tienda)] ||
+    TIENDA_RH_MAP[normalizeStoreKey(pedido.sucursalOriginal)] ||
+    ''
+  ).trim().toLowerCase();
+
+  if (targetRh && pedidoRh && targetRh === pedidoRh) {
+    return true;
+  }
+
+  const pTiendaNorm = normalizeStoreKey(pedido.tienda);
+  const pOrigNorm = normalizeStoreKey(pedido.sucursalOriginal);
+  if (pTiendaNorm && pTiendaNorm === targetNorm) return true;
+  if (pOrigNorm && pOrigNorm === targetNorm) return true;
+
+  if (selectedTienda?.rhId) {
+    const officialName = TIENDA_RH_REVERSE[selectedTienda.rhId.toLowerCase()];
+    if (officialName) {
+      const offNorm = normalizeStoreKey(officialName);
+      if (pTiendaNorm === offNorm || pOrigNorm === offNorm) return true;
+    }
+  }
+
+  return false;
+};
+
 const CHOFER_RH_MAP: Record<string, string> = {
   'CALIXTO': 'migracion-004',
   'FERNANDO': 'migracion-010',
@@ -563,8 +618,18 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
     // Pedidos
     const parsedPedidos: Pedido[] = (Array.isArray(boot.pedidos) ? boot.pedidos : []).map((row: any) => {
       const base = unpackRowDatos<Pedido>(row, 'ticket');
+      const sucursalRhId = row.sucursal_rh_id ?? base.sucursalRhId ?? null;
+      const sucursalOriginal = row.sucursal_original ?? base.sucursalOriginal ?? null;
+      const tiendaResolved =
+        (base.tienda && String(base.tienda).trim()) ||
+        (sucursalOriginal && String(sucursalOriginal).trim()) ||
+        (sucursalRhId ? TIENDA_RH_REVERSE[String(sucursalRhId).toLowerCase()] : '') ||
+        '';
       return {
         ...base,
+        tienda: tiendaResolved,
+        sucursalRhId,
+        sucursalOriginal,
         crmClientId: row.crm_client_id ?? base.crmClientId ?? null,
         estatus: (row.estatus || base.estatus || 'CARGADO') as Pedido['estatus']
       };
@@ -574,8 +639,18 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
     // Historial Entregas
     const parsedHistE: HistorialEntrega[] = (Array.isArray(boot.historial_entregas) ? boot.historial_entregas : []).map((row: any) => {
       const base = unpackRowDatos<HistorialEntrega>(row, 'ticket');
+      const sucursalRhId = row.sucursal_rh_id ?? base.sucursalRhId ?? null;
+      const sucursalOriginal = row.sucursal_original ?? base.sucursalOriginal ?? null;
+      const tiendaResolved =
+        (base.tienda && String(base.tienda).trim()) ||
+        (sucursalOriginal && String(sucursalOriginal).trim()) ||
+        (sucursalRhId ? TIENDA_RH_REVERSE[String(sucursalRhId).toLowerCase()] : '') ||
+        '';
       return {
         ...base,
+        tienda: tiendaResolved,
+        sucursalRhId,
+        sucursalOriginal,
         crmClientId: row.crm_client_id ?? base.crmClientId ?? null,
         estatus: (row.estatus || base.estatus || 'FINALIZADO') as Pedido['estatus']
       };
@@ -922,10 +997,9 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
 
   const verificarTicketExistente = (tienda: string, ticket: string): boolean => {
     const ticketBuscado = ticket.toString().trim().toUpperCase();
-    const tiendaBuscada = tienda.toUpperCase().trim();
-    const existeActivo = pedidos.some(p => p.ticket.toUpperCase() === ticketBuscado && p.tienda.toUpperCase() === tiendaBuscada);
+    const existeActivo = pedidos.some(p => p.ticket.toUpperCase() === ticketBuscado && matchPedidoToTienda(p, tienda, tiendas));
     if (existeActivo) return true;
-    return historialEntregas.some(h => (h.ticket || '').toUpperCase() === ticketBuscado && (h.tienda || '').toUpperCase() === tiendaBuscada);
+    return historialEntregas.some(h => (h.ticket || '').toUpperCase() === ticketBuscado && matchPedidoToTienda(h, tienda, tiendas));
   };
 
   const guardarPedidoTienda = (
@@ -2385,7 +2459,7 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
 
     const proy = obtenerProyeccionRuta(p.chofer, p.dateenv);
     const ticketIdsDeTienda = pedidos
-      .filter(x => x.tienda.toUpperCase().trim() === tienda.toUpperCase().trim())
+      .filter(x => matchPedidoToTienda(x, tienda, tiendas))
       .map(x => x.ticket.toUpperCase());
 
     const rutaMarcada = proy.ruta.map(item => ({

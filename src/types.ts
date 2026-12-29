@@ -48,6 +48,8 @@ export interface Pedido {
   comentarioCliente?: string; // Customer feedback comments at delivery
   firmaCliente?: string; // Customer touch signature (storage path or legacy URL)
   crmClientId?: string | null; // Optional read-only link to crm_clients.id
+  sucursalRhId?: string | null; // Official Supabase sucursal_rh_id column
+  sucursalOriginal?: string | null; // Original Firebase store label preserved in Supabase
 }
 
 export interface Recoleccion {
