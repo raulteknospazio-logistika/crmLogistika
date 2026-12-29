@@ -1,0 +1,265 @@
+{
+  "entities": {
+    "Pedido": {
+      "title": "Pedido",
+      "description": "Información de un pedido o entrega",
+      "type": "object",
+      "properties": {
+        "ticket": { "type": "string" },
+        "fecha": { "type": "string" },
+        "tienda": { "type": "string" },
+        "cliente": { "type": "string" },
+        "tel": { "type": "string" },
+        "dir": { "type": "string" },
+        "ref": { "type": "string" },
+        "tipo": { "type": "string" },
+        "obs": { "type": "string" },
+        "estatus": { "type": "string", "enum": ["CARGADO", "RECARGADO", "CORREGIR DATOS", "PENDIENTE", "EN PROCESO / COMPRA", "PARCIAL", "ENTREGA INMEDIATA", "REVISADO", "PROGRAMADO", "EN RUTA", "EN PAQUETERÍA", "FINALIZADO", "REPROGRAMAR POR INCIDENCIA"] },
+        "tipoEnvio": { "type": "string", "enum": ["CHOFER", "PAQUETERIA"] },
+        "paqueteriaNombre": { "type": "string" },
+        "paqueteriaCosto": { "type": "number" },
+        "paqueteriaGuia": { "type": "string" },
+        "comprasObs": { "type": "string" },
+        "comprasUbic": { "type": "string" },
+        "chofer": { "type": "string" },
+        "dateenv": { "type": "string" },
+        "orden": { "type": "integer" },
+        "obsLogistica": { "type": "string" },
+        "lat": { "type": "string" },
+        "lng": { "type": "string" },
+        "receptor": { "type": "string" },
+        "fotoUrl": { "type": "string" },
+        "dateped": { "type": "string" },
+        "numInt": { "type": "string" },
+        "incidenciaMotivo": { "type": "string" },
+        "incidenciaDetalle": { "type": "string" },
+        "incidenciaFecha": { "type": "string" },
+        "incidenciaChofer": { "type": "string" },
+        "errorCapturaMotivo": { "type": "string" },
+        "errorCapturaDetalle": { "type": "string" },
+        "errorCapturaFecha": { "type": "string" },
+        "errorCapturaReportadoPor": { "type": "string" },
+        "errorCapturaCorregidoFecha": { "type": "string" },
+        "satisfaccion": { "type": "string", "enum": ["ENOJADO", "NORMAL", "ALEGRE"] },
+        "comentarioCliente": { "type": "string" },
+        "firmaCliente": { "type": "string" }
+      },
+      "required": ["ticket", "tienda", "estatus"]
+    },
+    "Recoleccion": {
+      "title": "Recoleccion",
+      "description": "Información de una recolección de material",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "solicitante": { "type": "string", "enum": ["COMPRAS", "LOGISTICA"] },
+        "proveedor": { "type": "string" },
+        "direccion": { "type": "string" },
+        "referencias": { "type": "string" },
+        "material": { "type": "string" },
+        "fechaDisponible": { "type": "string" },
+        "chofer": { "type": "string" },
+        "fechaReal": { "type": "string" },
+        "estatus": { "type": "string", "enum": ["SOLICITADO", "PENDIENTE", "REVISADO", "PROGRAMADO", "EN RUTA", "RECOLECTADO", "FINALIZADO", "REPROGRAMAR POR INCIDENCIA"] },
+        "fechaAlta": { "type": "string" },
+        "orden": { "type": "integer" },
+        "lat": { "type": "string" },
+        "lng": { "type": "string" },
+        "fotoUrl": { "type": "string" },
+        "fotos": { "type": "array", "items": { "type": "string" } },
+        "captura": { "type": "string" },
+        "fechaFinalizado": { "type": "string" },
+        "comentarioChofer": { "type": "string" },
+        "incidenciaMotivo": { "type": "string" },
+        "incidenciaDetalle": { "type": "string" },
+        "incidenciaFecha": { "type": "string" },
+        "incidenciaChofer": { "type": "string" },
+        "incidenciaReportadoPor": { "type": "string" },
+        "incidenciaFotos": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["id", "solicitante", "proveedor", "estatus"]
+    },
+    "ChoferConfig": {
+      "title": "Chofer",
+      "description": "Configuración de un chofer/operador móvil",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "nombre": { "type": "string" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "ultimaUbicacion": { "type": "string" }
+      },
+      "required": ["id", "nombre"]
+    },
+    "ProveedorConfig": {
+      "title": "Proveedor",
+      "description": "Listado de proveedores",
+      "type": "object",
+      "properties": {
+        "nombre": { "type": "string" },
+        "direccion": { "type": "string" },
+        "referencia": { "type": "string" }
+      },
+      "required": ["nombre"]
+    },
+    "TiendaConfig": {
+      "title": "Tienda",
+      "description": "Listado de sucursales autorizadas",
+      "type": "object",
+      "properties": {
+        "nombre": { "type": "string" },
+        "direccion": { "type": "string" },
+        "siglas": { "type": "string" }
+      },
+      "required": ["nombre"]
+    },
+    "HistorialEntrega": {
+      "title": "HistorialEntrega",
+      "description": "Historial de entregas archivadas",
+      "type": "object",
+      "properties": {
+        "ticket": { "type": "string" },
+        "fecha": { "type": "string" },
+        "tienda": { "type": "string" },
+        "cliente": { "type": "string" },
+        "estatus": { "type": "string" },
+        "fechaArchivado": { "type": "string" }
+      },
+      "required": ["ticket", "fechaArchivado"]
+    },
+    "HistorialRecoleccion": {
+      "title": "HistorialRecoleccion",
+      "description": "Historial de recolecciones archivadas",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "proveedor": { "type": "string" },
+        "estatus": { "type": "string" },
+        "fechaArchivado": { "type": "string" }
+      },
+      "required": ["id", "fechaArchivado"]
+    },
+    "UnidadConfig": {
+      "title": "UnidadConfig",
+      "description": "Expediente completo de unidad de reparto (datos fijos, mantenimiento, verificación y seguro)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "placa": { "type": "string" },
+        "rendimiento": { "type": "number" },
+        "combustiblePrecio": { "type": "number" },
+        "modelo": { "type": "string" },
+        "anio": { "type": "string" },
+        "numeroSerie": { "type": "string" },
+        "kmActualManual": { "type": "number" },
+        "kmUltimoServicio": { "type": "number" },
+        "fechaUltimoServicio": { "type": "string" },
+        "intervaloServicioKm": { "type": "number" },
+        "intervaloServicioMeses": { "type": "number" },
+        "holograma": { "type": "string" },
+        "ultimoPeriodoVerificado": { "type": "string" },
+        "fechaLimiteVerificacion": { "type": "string" },
+        "aseguradora": { "type": "string" },
+        "numeroPoliza": { "type": "string" },
+        "telefonoSiniestros": { "type": "string" },
+        "fechaVencimientoSeguro": { "type": "string" }
+      },
+      "required": ["id", "placa"]
+    },
+    "MantenimientoUnidad": {
+      "title": "MantenimientoUnidad",
+      "description": "Registro de servicio preventivo o reparación realizada a una unidad",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "unidadId": { "type": "string" },
+        "fecha": { "type": "string" },
+        "kilometraje": { "type": "number" },
+        "tipo": { "type": "string", "enum": ["SERVICIO_PREVENTIVO", "REPARACION"] },
+        "concepto": { "type": "string" },
+        "taller": { "type": "string" },
+        "monto": { "type": "number" },
+        "notas": { "type": "string" },
+        "creadoEn": { "type": "string" }
+      },
+      "required": ["id", "unidadId", "fecha", "tipo", "concepto", "monto"]
+    },
+    "CargaGasolina": {
+      "title": "CargaGasolina",
+      "description": "Registro real de recarga de combustible pagada por unidad",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "unidadId": { "type": "string" },
+        "placa": { "type": "string" },
+        "fecha": { "type": "string" },
+        "litros": { "type": "number" },
+        "monto": { "type": "number" },
+        "precioLitro": { "type": "number" },
+        "notas": { "type": "string" },
+        "registradoPor": { "type": "string", "enum": ["LOGISTICA", "ADMIN"] },
+        "creadoEn": { "type": "string" }
+      },
+      "required": ["id", "unidadId", "fecha", "litros", "monto"]
+    },
+    "PaqueteriaConfig": {
+      "title": "Paqueteria",
+      "description": "Catálogo de empresas de paquetería externa",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "nombre": { "type": "string" },
+        "direccion": { "type": "string" },
+        "telefono": { "type": "string" }
+      },
+      "required": ["id", "nombre"]
+    }
+  },
+  "firestore": {
+    "pedidos": {
+      "schema": { "$ref": "#/entities/Pedido" },
+      "description": "Colección de pedidos y entregas activas"
+    },
+    "recolecciones": {
+      "schema": { "$ref": "#/entities/Recoleccion" },
+      "description": "Colección de solicitudes de recolección activas"
+    },
+    "choferes": {
+      "schema": { "$ref": "#/entities/ChoferConfig" },
+      "description": "Catálogo de choferes autorizados y posiciones GPS"
+    },
+    "proveedores": {
+      "schema": { "$ref": "#/entities/ProveedorConfig" },
+      "description": "Catálogo de proveedores para recolecciones"
+    },
+    "paqueterias": {
+      "schema": { "$ref": "#/entities/PaqueteriaConfig" },
+      "description": "Catálogo de empresas de paquetería externa"
+    },
+    "tiendas": {
+      "schema": { "$ref": "#/entities/TiendaConfig" },
+      "description": "Catálogo de tiendas registradas"
+    },
+    "unidades": {
+      "schema": { "$ref": "#/entities/UnidadConfig" },
+      "description": "Catálogo y expediente completo de unidades de reparto"
+    },
+    "mantenimientos_unidades": {
+      "schema": { "$ref": "#/entities/MantenimientoUnidad" },
+      "description": "Historial de servicios preventivos, reparaciones y costos por unidad"
+    },
+    "cargas_gasolina": {
+      "schema": { "$ref": "#/entities/CargaGasolina" },
+      "description": "Control real de litros, montos y fechas de recargas de gasolina por unidad"
+    },
+    "historial_entregas": {
+      "schema": { "$ref": "#/entities/HistorialEntrega" },
+      "description": "Auditoría de pedidos archivados"
+    },
+    "historial_recolecciones": {
+      "schema": { "$ref": "#/entities/HistorialRecoleccion" },
+      "description": "Auditoría de recolecciones archivadas"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+tipo,nombre,detalle
+BUCKET,comprobantes-gastos,false
+BUCKET,crm-r25-docs,false
+BUCKET,logistika-evidencias,false
+BUCKET,rh-documentos,false
+BUCKET,rh-expedientes-3362,false
+COL_fin_centros_costos,active,boolean
+COL_fin_centros_costos,brand,text
+COL_fin_centros_costos,city,text
+COL_fin_centros_costos,created_at,timestamp with time zone
+COL_fin_centros_costos,custom_data,jsonb
+COL_fin_centros_costos,id,uuid
+COL_fin_centros_costos,name,text
+COL_fin_centros_costos,workspace_id,uuid
+COL_tekno_drivers_v1,activo,boolean
+COL_tekno_drivers_v1,nombre,text
+COL_tekno_drivers_v1,puesto,text
+COL_tekno_drivers_v1,rh_id,text
+COL_tekno_drivers_v1,sucursal,text

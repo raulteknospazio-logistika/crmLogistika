@@ -1,0 +1,24 @@
+concepto,valor
+expense_cat:EQUIPO DE TRANSPORTE,2
+expense_cat:ESTACIONAMIENTOS,4
+expense_cat:FLETE,4
+expense_cat:GASOLINA,33
+expense_cat:OTROS GASTOS,15
+expense_cat:PASE,3
+expense_cat:RASTREO,1
+fin67_modulo:(null),1466
+rows_accesos,0
+rows_cargas_gasolina,0
+rows_choferes,0
+rows_evidencias,0
+rows_historial_entregas,0
+rows_historial_recolecciones,0
+rows_kilometrajes,0
+rows_logs,0
+rows_mantenimientos_unidades,0
+rows_paqueterias,0
+rows_pedidos,0
+rows_proveedores,0
+rows_recolecciones,0
+rows_tiendas,0
+rows_unidades,0

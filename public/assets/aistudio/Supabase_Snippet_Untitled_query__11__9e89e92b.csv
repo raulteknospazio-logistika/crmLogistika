@@ -1,0 +1,63 @@
+seccion,clave,nombre,extra
+CHECK_RULE,accesos,40401_40402_5_not_null,activo IS NOT NULL
+CHECK_RULE,accesos,accesos_check1,((rol <> 'tienda'::text) OR (sucursal_rh_id IS NOT NULL))
+CHECK_RULE,accesos,accesos_check,((rol <> 'chofer'::text) OR (empleado_rh_id IS NOT NULL))
+CHECK_RULE,accesos,accesos_rol_check,"(rol = ANY (ARRAY['admin'::text, 'logistica'::text, 'compras'::text, 'tienda'::text, 'chofer'::text]))"
+CHECK_RULE,accesos,40401_40402_1_not_null,user_id IS NOT NULL
+CHECK_RULE,accesos,40401_40402_3_not_null,rol IS NOT NULL
+CHECK_RULE,cargas_gasolina,cargas_gasolina_datos_check,"((jsonb_typeof(datos) = 'object'::text) AND ((datos)::text !~* 'data:[^""]*;base64,'::text))"
+CHECK_RULE,cargas_gasolina,40401_40534_2_not_null,datos IS NOT NULL
+CHECK_RULE,cargas_gasolina,40401_40534_1_not_null,origen_id IS NOT NULL
+CHECK_RULE,choferes,choferes_lat_check,((lat >= ('-90'::integer)::double precision) AND (lat <= (90)::double precision))
+CHECK_RULE,choferes,40401_40420_1_not_null,rh_id IS NOT NULL
+CHECK_RULE,choferes,choferes_lng_check,((lng >= ('-180'::integer)::double precision) AND (lng <= (180)::double precision))
+CHECK_RULE,evidencias,40401_40571_2_not_null,origen_id IS NOT NULL
+CHECK_RULE,evidencias,40401_40571_3_not_null,campo IS NOT NULL
+CHECK_RULE,evidencias,40401_40571_5_not_null,mime IS NOT NULL
+CHECK_RULE,evidencias,evidencias_ruta_check,(ruta !~~ 'data:%'::text)
+CHECK_RULE,evidencias,40401_40571_4_not_null,ruta IS NOT NULL
+CHECK_RULE,evidencias,40401_40571_1_not_null,coleccion IS NOT NULL
+CHECK_RULE,historial_entregas,historial_entregas_datos_check,"((jsonb_typeof(datos) = 'object'::text) AND ((datos)::text !~* 'data:[^""]*;base64,'::text))"
+CHECK_RULE,historial_entregas,40401_40543_2_not_null,datos IS NOT NULL
+CHECK_RULE,historial_entregas,40401_40543_1_not_null,origen_id IS NOT NULL
+CHECK_RULE,historial_recolecciones,40401_40560_1_not_null,origen_id IS NOT NULL
+CHECK_RULE,historial_recolecciones,40401_40560_2_not_null,datos IS NOT NULL
+CHECK_RULE,historial_recolecciones,historial_recolecciones_datos_check,"((jsonb_typeof(datos) = 'object'::text) AND ((datos)::text !~* 'data:[^""]*;base64,'::text))"
+CHECK_RULE,kilometrajes,40401_40515_2_not_null,datos IS NOT NULL
+CHECK_RULE,kilometrajes,kilometrajes_datos_check,"((jsonb_typeof(datos) = 'object'::text) AND ((datos)::text !~* 'data:[^""]*;base64,'::text))"
+CHECK_RULE,kilometrajes,40401_40515_1_not_null,origen_id IS NOT NULL
+CHECK_RULE,logs,40401_40506_1_not_null,origen_id IS NOT NULL
+CHECK_RULE,logs,40401_40506_2_not_null,datos IS NOT NULL
+CHECK_RULE,logs,logs_datos_check,"((jsonb_typeof(datos) = 'object'::text) AND ((datos)::text !~* 'data:[^""]*;base64,'::text))"
+CHECK_RULE,mantenimientos_unidades,40401_40525_2_not_null,datos IS NOT NULL
+CHECK_RULE,mantenimientos_unidades,40401_40525_1_not_null,origen_id IS NOT NULL
+CHECK_RULE,mantenimientos_unidades,mantenimientos_unidades_datos_check,"((jsonb_typeof(datos) = 'object'::text) AND ((datos)::text !~* 'data:[^""]*;base64,'::text))"
+CHECK_RULE,paqueterias,paqueterias_datos_check,"((jsonb_typeof(datos) = 'object'::text) AND ((datos)::text !~* 'data:[^""]*;base64,'::text))"
+CHECK_RULE,paqueterias,40401_40498_1_not_null,origen_id IS NOT NULL
+CHECK_RULE,paqueterias,40401_40498_2_not_null,datos IS NOT NULL
+CHECK_RULE,pedidos,40401_40454_1_not_null,origen_id IS NOT NULL
+CHECK_RULE,pedidos,pedidos_datos_check,"((jsonb_typeof(datos) = 'object'::text) AND ((datos)::text !~* 'data:[^""]*;base64,'::text))"
+CHECK_RULE,pedidos,40401_40454_2_not_null,datos IS NOT NULL
+CHECK_RULE,proveedores,40401_40482_1_not_null,origen_id IS NOT NULL
+CHECK_RULE,proveedores,proveedores_datos_check,"((jsonb_typeof(datos) = 'object'::text) AND ((datos)::text !~* 'data:[^""]*;base64,'::text))"
+CHECK_RULE,proveedores,40401_40482_2_not_null,datos IS NOT NULL
+CHECK_RULE,recolecciones,40401_40471_1_not_null,origen_id IS NOT NULL
+CHECK_RULE,recolecciones,recolecciones_datos_check,"((jsonb_typeof(datos) = 'object'::text) AND ((datos)::text !~* 'data:[^""]*;base64,'::text))"
+CHECK_RULE,recolecciones,40401_40471_2_not_null,datos IS NOT NULL
+CHECK_RULE,tiendas,40401_40431_1_not_null,rh_id IS NOT NULL
+CHECK_RULE,unidades,unidades_datos_check,"((jsonb_typeof(datos) = 'object'::text) AND ((datos)::text !~* 'data:[^""]*;base64,'::text))"
+CHECK_RULE,unidades,40401_40490_2_not_null,datos IS NOT NULL
+CHECK_RULE,unidades,40401_40490_1_not_null,origen_id IS NOT NULL
+CHOFER,migracion-004,CALIXTO SANCHEZ SEGUNDO,b10 | puesto=CHOFER | activo=t
+CHOFER,migracion-010,FERNANDO FERNANDEZ VALENCIA,b10 | puesto=CHOFER | activo=t
+CHOFER,migracion-013,JOSUE JESUS RANGEL LEON,b2 | puesto=CHOFER | activo=t
+CHOFER,migracion-018,MARIO ALBERTO GARCIA LARA,b1 | puesto=CHOFER | activo=t
+SUCURSAL,b0,TEKNOSPAZIO CUAJIMALPA,SUCURSAL
+SUCURSAL,b1,TEKNOSPAZIO METEPEC,SUCURSAL
+SUCURSAL,b12,PLOMERÍA,DEPARTAMENTO
+SUCURSAL,b2,TEKNOSPAZIO LEÓN,SUCURSAL
+SUCURSAL,b4,PANEL REY CUAJIMALPA,SUCURSAL
+SUCURSAL,b5,PANEL REY NAVIDAD,SUCURSAL
+SUCURSAL,b6,BODEGA,BODEGA
+SUCURSAL,b8,FERREKASA CUAJIMALPA,SUCURSAL
+SUCURSAL,branch-r20-berel-navidad,BEREL NAVIDAD,SUCURSAL

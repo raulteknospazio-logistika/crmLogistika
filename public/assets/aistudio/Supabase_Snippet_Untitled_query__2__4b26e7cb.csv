@@ -1,0 +1,6 @@
+tipo,esquema,nombre
+BUCKET,storage,comprobantes-gastos
+BUCKET,storage,crm-r25-docs
+BUCKET,storage,rh-documentos
+BUCKET,storage,rh-expedientes-3362
+VIEW,inventarios,code_refs_v140

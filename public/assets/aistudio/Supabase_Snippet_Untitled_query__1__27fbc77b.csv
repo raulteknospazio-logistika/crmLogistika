@@ -1,0 +1,98 @@
+table_schema,table_name,column_name,data_type,is_nullable,column_default
+public,branches,id,uuid,NO,gen_random_uuid()
+public,branches,workspace_id,uuid,NO,null
+public,branches,name,text,NO,null
+public,branches,city,text,NO,''::text
+public,branches,brand,text,NO,''::text
+public,branches,active,boolean,NO,true
+public,branches,custom_data,jsonb,NO,'{}'::jsonb
+public,branches,created_at,timestamp with time zone,NO,now()
+public,crm_branches,id,smallint,NO,null
+public,crm_branches,code,text,NO,null
+public,crm_branches,name,text,NO,null
+public,crm_branches,active,boolean,NO,true
+public,crm_clients,id,uuid,NO,gen_random_uuid()
+public,crm_clients,full_name,text,NO,null
+public,crm_clients,phone,text,NO,null
+public,crm_clients,phone_digits,text,YES,null
+public,crm_clients,email,text,YES,null
+public,crm_clients,company,text,YES,null
+public,crm_clients,segment,text,YES,null
+public,crm_clients,source_branch_id,smallint,NO,null
+public,crm_clients,created_by,uuid,NO,auth.uid()
+public,crm_clients,created_at,timestamp with time zone,NO,now()
+public,crm_clients,updated_at,timestamp with time zone,NO,now()
+public,crm_clients,source,text,YES,null
+public,crm_clients,birth_date,date,YES,null
+public,crm_clients,tags,ARRAY,NO,'{}'::text[]
+public,crm_clients,referrer_lead_id,uuid,YES,null
+public,crm_clients,referrer_client_id,uuid,YES,null
+public,crm_clients,referrer_note,text,YES,null
+public,crm_clients,referred_by_client_id,uuid,YES,null
+public,crm_clients,referred_by_name,text,YES,null
+public,crm_clients,treatment,text,YES,null
+public,crm_clients,secondary_phone,text,YES,null
+public,crm_clients,job_title,text,YES,null
+public,crm_clients,region,text,YES,null
+public,crm_clients,municipality,text,YES,null
+public,crm_clients,postal_code,text,YES,null
+public,crm_clients,address,text,YES,null
+public,crm_clients,website,text,YES,null
+public,crm_clients,instagram,text,YES,null
+public,crm_clients,birthday,text,YES,null
+public,crm_clients,preferred_channel,text,YES,null
+public,crm_clients,commercial_potential,text,YES,null
+public,crm_clients,notes,text,YES,null
+public,crm_clients,rfc,text,YES,null
+public,crm_clients,r29_owner_id,uuid,YES,null
+public,crm_clients,r319_cancelled_at,timestamp with time zone,YES,null
+public,crm_clients,r319_cancelled_by,uuid,YES,null
+public,crm_clients,r319_cancel_reason,text,YES,null
+public,crm_clients,r319_archived_at,timestamp with time zone,YES,null
+public,crm_clients,r319_archived_by,uuid,YES,null
+public,crm_clients,r3114_expo,text,YES,null
+public,crm_clients,r3114_products,ARRAY,NO,'{}'::text[]
+public,crm_clients,r3114_services,ARRAY,NO,'{}'::text[]
+public,crm_profiles,user_id,uuid,NO,null
+public,crm_profiles,full_name,text,NO,null
+public,crm_profiles,role,text,NO,null
+public,crm_profiles,branch_id,smallint,YES,null
+public,crm_profiles,active,boolean,NO,true
+public,crm_profiles,created_at,timestamp with time zone,NO,now()
+public,crm_rh_directory_v1,rh_id,text,NO,null
+public,crm_rh_directory_v1,nombre,text,NO,null
+public,crm_rh_directory_v1,puesto,text,YES,null
+public,crm_rh_directory_v1,sucursal,text,NO,null
+public,crm_rh_directory_v1,activo,boolean,NO,null
+public,crm_rh_directory_v1,presente_en_origen,boolean,NO,true
+public,crm_rh_directory_v1,source_version,bigint,NO,null
+public,crm_rh_directory_v1,recibido_at,timestamp with time zone,NO,now()
+public,crm_rh_links_v1,rh_id,text,NO,null
+public,crm_rh_links_v1,user_id,uuid,NO,null
+public,crm_rh_links_v1,confirmed_at,timestamp with time zone,NO,now()
+public,rh_admins,user_id,uuid,NO,null
+public,rh_admins,created_at,timestamp with time zone,NO,now()
+public,rh_ops_users_r3319,user_id,uuid,NO,null
+public,rh_state,id,text,NO,null
+public,rh_state,data,jsonb,NO,null
+public,rh_state,version,bigint,NO,1
+public,rh_state,updated_at,timestamp with time zone,NO,now()
+public,rh_tech_users_r3316,user_id,uuid,NO,null
+public,rh_tech_users_r3316,enabled,boolean,NO,true
+public,rh_tech_users_r3316,changed_by,uuid,NO,null
+public,rh_tech_users_r3316,changed_at,timestamp with time zone,NO,now()
+public,workspace_members,id,uuid,NO,gen_random_uuid()
+public,workspace_members,workspace_id,uuid,NO,null
+public,workspace_members,user_id,uuid,NO,null
+public,workspace_members,role,text,NO,null
+public,workspace_members,created_at,timestamp with time zone,NO,now()
+public,workspaces,id,uuid,NO,gen_random_uuid()
+public,workspaces,owner_id,uuid,NO,null
+public,workspaces,name,text,NO,'Grupo Ferrekasa'::text
+public,workspaces,created_at,timestamp with time zone,NO,now()
+tekno_cruce10,centros,app,text,YES,null
+tekno_cruce10,centros,espacio,text,YES,null
+tekno_cruce10,centros,origen_id,text,YES,null
+tekno_cruce10,centros,nombre,text,YES,null
+tekno_cruce10,centros,activo,boolean,YES,null
+tekno_cruce10,centros,rh_id,text,YES,null
