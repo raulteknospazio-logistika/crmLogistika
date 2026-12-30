@@ -981,35 +981,47 @@ export const Admin: React.FC = () => {
                       </div>
                     )}
 
-                    {(p.tipoEnvio === 'PAQUETERIA' || p.estatus === 'EN PAQUETERÍA' || p.paqueteriaNombre) && (
-                      <div className="bg-sky-950/35 border border-sky-800/70 rounded-xl p-2.5 text-[11px] space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-extrabold text-sky-300 uppercase tracking-wide flex items-center gap-1.5">
-                            <Package size={12} className="text-sky-400 shrink-0" />
-                            {p.paqueteriaNombre || 'Paquetería Externa'}
-                          </span>
-                          <span className="font-mono font-black text-emerald-400 tabular-nums whitespace-nowrap shrink-0">
-                            ${Number(p.paqueteriaCosto || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MXN
-                          </span>
+                    {(p.tipoEnvio === 'PAQUETERIA' || p.estatus === 'EN PAQUETERÍA' || p.paqueteriaNombre) ? (
+                      <div className="bg-sky-950/20 p-3 rounded-lg border border-sky-900/40 space-y-2">
+                        <div className="grid grid-cols-3 gap-2 text-center">
+                          <div>
+                            <span className="block text-[9px] font-bold text-sky-400/80 uppercase">Paquetería</span>
+                            <span className="text-[11px] font-bold text-sky-200 mt-0.5 block truncate">{p.paqueteriaNombre || '—'}</span>
+                          </div>
+                          <div>
+                            <span className="block text-[9px] font-bold text-sky-400/80 uppercase">Costo Envío</span>
+                            <span className="text-[11px] font-bold text-emerald-400 mt-0.5 block tabular-nums font-mono">
+                              ${Number(p.paqueteriaCosto || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="block text-[9px] font-bold text-sky-400/80 uppercase">Fecha</span>
+                            <span className="text-[11px] font-semibold text-slate-200 mt-0.5 block truncate">{p.dateenv ? formatedDisplayDate(p.dateenv) : '—'}</span>
+                          </div>
                         </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-300 font-mono">
-                          <span>Guía: <strong className="text-slate-100">{p.paqueteriaGuia || '—'}</strong></span>
-                          {p.dateenv && <span>Envío: {formatedDisplayDate(p.dateenv)}</span>}
+                        {p.paqueteriaGuia && (
+                          <div className="text-[10px] font-mono text-sky-300/90 border-t border-sky-900/30 pt-1.5 flex items-center justify-between gap-2">
+                            <span className="text-slate-400 uppercase font-sans font-bold text-[9px]">Guía / Rastreo:</span>
+                            <span className="truncate font-semibold">{p.paqueteriaGuia}</span>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="bg-slate-900/50 p-3 rounded-lg border border-slate-800/40 grid grid-cols-3 gap-2 text-center">
+                        <div>
+                          <span className="block text-[9px] font-bold text-slate-500 uppercase">Chofer</span>
+                          <span className="text-[11px] font-semibold text-slate-200 mt-0.5 block truncate">{p.chofer || '—'}</span>
+                        </div>
+                        <div>
+                          <span className="block text-[9px] font-bold text-slate-500 uppercase">Fecha</span>
+                          <span className="text-[11px] font-semibold text-slate-200 mt-0.5 block truncate">{p.dateenv ? formatedDisplayDate(p.dateenv) : '—'}</span>
+                        </div>
+                        <div>
+                          <span className="block text-[9px] font-bold text-slate-500 uppercase">Orden</span>
+                          <span className="text-[11px] font-bold text-amber-500 mt-0.5 block">{p.orden ? `#${p.orden}` : '—'}</span>
                         </div>
                       </div>
                     )}
-
-                    <div className="pills-row">
-                      {p.chofer && (
-                        <span className="pill orange text-[10px]"><Plus size={10} /> {p.chofer}</span>
-                      )}
-                      {p.dateenv && !(p.tipoEnvio === 'PAQUETERIA' || p.estatus === 'EN PAQUETERÍA' || p.paqueteriaNombre) && (
-                        <span className="pill orange text-[10px]"><Calendar size={10} /> {formatedDisplayDate(p.dateenv)}</span>
-                      )}
-                      {p.orden && (
-                        <span className="pill orange text-[10px] font-bold"><Plus size={10} /> Parada #{p.orden}</span>
-                      )}
-                    </div>
 
                     {(p.satisfaccion || p.comentarioCliente || p.firmaCliente) && (
                       <SatisfaccionEntregaCard pedido={p} compact />
@@ -1155,16 +1167,19 @@ export const Admin: React.FC = () => {
                       <span className="bg-slate-850 px-1.5 py-0.5 rounded text-slate-300 font-mono">F. Alta: {r.fechaAlta?.split(' ')[0]}</span>
                     </div>
 
-                    <div className="pills-row">
-                      {r.chofer && (
-                        <span className="pill orange text-[10px]"><Plus size={10} /> {r.chofer}</span>
-                      )}
-                      {r.fechaReal && (
-                        <span className="pill orange text-[10px]"><Calendar size={10} /> F. Real: {formatedDisplayDate(r.fechaReal)}</span>
-                      )}
-                      {r.orden && (
-                        <span className="pill orange text-[10px] font-bold"><Plus size={10} /> Parada #{r.orden}</span>
-                      )}
+                    <div className="bg-slate-900/50 p-3 rounded-lg border border-slate-800/40 grid grid-cols-3 gap-2 text-center text-xs">
+                      <div>
+                        <span className="block text-[9px] font-bold text-slate-500 uppercase">Chofer</span>
+                        <span className="text-[11px] font-semibold text-slate-200 truncate block mt-0.5">{r.chofer || '—'}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[9px] font-bold text-slate-500 uppercase">F. Real / Disp</span>
+                        <span className="text-[11px] font-semibold text-slate-200 truncate block mt-0.5">{r.fechaReal ? formatedDisplayDate(r.fechaReal) : (r.fechaDisponible ? formatedDisplayDate(r.fechaDisponible) : '—')}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[9px] font-bold text-slate-500 uppercase">Orden</span>
+                        <span className="text-[11px] font-bold text-amber-500 mt-0.5 block">{r.orden ? `#${r.orden}` : '—'}</span>
+                      </div>
                     </div>
 
                     {r.incidenciaMotivo && (
