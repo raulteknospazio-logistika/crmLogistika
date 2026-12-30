@@ -174,7 +174,7 @@ function AuthenticatedShell({ session, acceso, onSignOut }: AuthenticatedShellPr
       <header className="bg-slate-900 border-b border-slate-800 shrink-0 sticky top-0 z-40 shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <img src="/logo.png" alt="Logistika" className="w-8 h-8 rounded-lg object-contain bg-slate-950 p-0.5 border border-slate-800" />
+            <img src="/logo.png" alt="Logistika" className="w-8 h-8 rounded-lg object-cover border border-slate-700/80" />
             <div>
               <h1 className="text-base sm:text-lg font-black tracking-wider text-white font-mono flex items-center gap-1.5">
                 LOGISTIKA
@@ -443,7 +443,7 @@ export default function App() {
         <header className="bg-slate-900 border-b border-slate-800 shrink-0 shadow-md">
           <div className="max-w-7xl mx-auto px-4 py-3.5 flex justify-between items-center">
             <h1 className="text-base font-black tracking-wider text-white font-mono flex items-center gap-2">
-              <img src="/logo.png" alt="Logistika" className="w-7 h-7 rounded-md object-contain bg-slate-950 p-0.5 border border-slate-800" />
+              <img src="/logo.png" alt="Logistika" className="w-7 h-7 rounded-md object-cover border border-slate-700/80" />
               LOGISTIKA
               <span className="text-[10px] bg-teal-500/20 text-teal-400 border border-teal-800 px-1.5 py-0.5 rounded font-sans tracking-normal">
                 CRM
