@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react';
-import { useLogistika, formatedDisplayDate, getMexicoCityDateStr } from '../context/LogistikaContext';
+import { useLogistika, formatedDisplayDate, getMexicoCityDateStr, matchChoferRecord, normalizeChoferKey } from '../context/LogistikaContext';
 import { Truck, MapPin, Phone, CheckCircle, Play, Image, Upload, RefreshCw, Wifi, WifiOff, X, AlertTriangle, Shield, Copy, MessageSquareHeart } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { compressBase64Image } from '../lib/imageCompressor';
@@ -58,9 +58,17 @@ export const Chofer: React.FC<{ lockedDriver?: string }> = ({ lockedDriver }) =>
   React.useEffect(() => {
     if (!lockedDriver && choferes.length > 0) {
       const saved = localStorage.getItem('logistika_selected_driver');
-      if (saved && choferes.some(c => c.nombre.toLowerCase() === saved.toLowerCase())) {
-        setInternalActiveChofer(saved);
-      } else if (!choferes.some(c => c.nombre.toLowerCase() === internalActiveChofer.toLowerCase())) {
+      const savedMatch = saved
+        ? choferes.find(c =>
+            normalizeChoferKey(c.nombre) === normalizeChoferKey(saved) ||
+            matchChoferRecord({ chofer: saved }, c.nombre, choferes)
+          )
+        : undefined;
+      if (savedMatch) {
+        if (savedMatch.nombre !== internalActiveChofer) {
+          setInternalActiveChofer(savedMatch.nombre);
+        }
+      } else if (!choferes.some(c => normalizeChoferKey(c.nombre) === normalizeChoferKey(internalActiveChofer))) {
         setInternalActiveChofer(choferes[0].nombre);
       }
     }
@@ -180,7 +188,7 @@ export const Chofer: React.FC<{ lockedDriver?: string }> = ({ lockedDriver }) =>
     // Check if this driver already registered mileage for today
     const todayStr = getMexicoCityDateStr();
     const hasMileage = (kilometrajes || []).some(
-      k => k.chofer?.toLowerCase() === activeChofer.toLowerCase() && k.fecha === todayStr
+      k => matchChoferRecord(k, activeChofer, choferes) && k.fecha === todayStr
     );
 
     if (!hasMileage) {
@@ -562,9 +570,14 @@ export const Chofer: React.FC<{ lockedDriver?: string }> = ({ lockedDriver }) =>
                 onChange={(e) => setInternalActiveChofer(e.target.value)}
                 className="w-full bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg p-2 focus:outline-none"
               >
-                {choferes.map(ch => (
-                  <option key={ch.id} value={ch.nombre}>{ch.nombre}</option>
-                ))}
+                {choferes.map(ch => {
+                  const count = obtenerTareasChofer(ch.nombre).length;
+                  return (
+                    <option key={ch.id} value={ch.nombre}>
+                      {ch.nombre}{count > 0 ? ` (${count})` : ''}
+                    </option>
+                  );
+                })}
               </select>
             )}
           </div>
@@ -787,7 +800,7 @@ export const Chofer: React.FC<{ lockedDriver?: string }> = ({ lockedDriver }) =>
           type="button"
           onClick={() => {
             const logHoyChofer = (kilometrajes || []).find(
-              k => k.chofer?.toLowerCase() === activeChofer.toLowerCase() && k.fecha === todayStr && k.unidadId
+              k => matchChoferRecord(k, activeChofer, choferes) && k.fecha === todayStr && k.unidadId
             );
             setSeguroUnidadId(logHoyChofer?.unidadId || unidades[0]?.id || '');
             setPolizaCopiada(false);

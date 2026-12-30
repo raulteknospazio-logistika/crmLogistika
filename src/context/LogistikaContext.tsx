@@ -112,6 +112,86 @@ const CHOFER_RH_MAP: Record<string, string> = {
   'MARIO': 'migracion-018'
 };
 
+const CHOFER_RH_REVERSE: Record<string, string> = Object.fromEntries(
+  Object.entries(CHOFER_RH_MAP).map(([nombre, rh]) => [rh.toLowerCase(), nombre])
+);
+
+export const normalizeChoferKey = (val?: string | null): string => {
+  return String(val || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toUpperCase();
+};
+
+export const matchChoferRecord = (
+  item: { chofer?: string | null; choferRhId?: string | null; choferOriginal?: string | null },
+  choferTarget: string,
+  choferesList: ChoferConfig[]
+): boolean => {
+  const targetNorm = normalizeChoferKey(choferTarget);
+  if (!targetNorm) return false;
+
+  const selectedChofer = choferesList.find(c =>
+    normalizeChoferKey(c.nombre) === targetNorm ||
+    (c.rhId && c.rhId.trim().toLowerCase() === targetNorm.toLowerCase()) ||
+    (c.origenId && normalizeChoferKey(c.origenId) === targetNorm) ||
+    (c.id && c.id.trim().toLowerCase() === targetNorm.toLowerCase())
+  );
+
+  const targetRh = (
+    selectedChofer?.rhId ||
+    CHOFER_RH_MAP[targetNorm] ||
+    ''
+  ).trim().toLowerCase();
+
+  const itemChoferNorm = normalizeChoferKey(item.chofer);
+  const itemOrigNorm = normalizeChoferKey(item.choferOriginal);
+
+  const itemRh = (
+    item.choferRhId ||
+    CHOFER_RH_MAP[itemChoferNorm] ||
+    CHOFER_RH_MAP[itemOrigNorm] ||
+    ''
+  ).trim().toLowerCase();
+
+  // 1) Coincidencia por rh_id oficial de RH/Supabase
+  if (targetRh && itemRh && targetRh === itemRh) return true;
+
+  // 2) Coincidencia exacta normalizada (sin acentos/espacios extra)
+  if (itemChoferNorm && itemChoferNorm === targetNorm) return true;
+  if (itemOrigNorm && itemOrigNorm === targetNorm) return true;
+
+  if (selectedChofer?.origenId) {
+    const origIdNorm = normalizeChoferKey(selectedChofer.origenId);
+    if (origIdNorm && (itemChoferNorm === origIdNorm || itemOrigNorm === origIdNorm)) return true;
+  }
+
+  if (selectedChofer?.rhId) {
+    const officialName = CHOFER_RH_REVERSE[selectedChofer.rhId.toLowerCase()];
+    if (officialName) {
+      const offNorm = normalizeChoferKey(officialName);
+      if (itemChoferNorm === offNorm || itemOrigNorm === offNorm) return true;
+    }
+  }
+
+  // 3) Coincidencia por primer nombre solo si no es ambiguo en el catálogo
+  const getFirstToken = (s: string) => s.split(' ')[0] || '';
+  const targetFirst = getFirstToken(targetNorm);
+  const itemFirst = getFirstToken(itemChoferNorm || itemOrigNorm);
+  if (targetFirst && itemFirst && targetFirst.length >= 3 && targetFirst === itemFirst) {
+    const sameFirstDrivers = choferesList.filter(
+      c => getFirstToken(normalizeChoferKey(c.nombre)) === targetFirst
+    );
+    if (sameFirstDrivers.length <= 1) {
+      return true;
+    }
+  }
+
+  return false;
+};
+
 const AUTO_REFRESH_KEY = 'logistika_auto_refresh_sec';
 
 export interface LogistikaContextType {
@@ -450,12 +530,22 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
 
   const resolveChoferRhId = useCallback((nombreChofer?: string | null): string | null => {
     if (!nombreChofer) return null;
-    const upper = nombreChofer.trim().toUpperCase();
-    const matchActivo = choferesActivos.find(c => (c.nombre || '').trim().toUpperCase() === upper);
+    const norm = normalizeChoferKey(nombreChofer);
+    const lowerRaw = nombreChofer.trim().toLowerCase();
+    const matchActivo = choferesActivos.find(c =>
+      normalizeChoferKey(c.nombre) === norm || (c.rh_id || '').trim().toLowerCase() === lowerRaw
+    );
     if (matchActivo?.rh_id) return matchActivo.rh_id;
-    const matchCfg = choferes.find(c => (c.nombre || '').trim().toUpperCase() === upper);
+    const matchCfg = choferes.find(c =>
+      normalizeChoferKey(c.nombre) === norm ||
+      (c.rhId || '').trim().toLowerCase() === lowerRaw ||
+      (c.origenId && normalizeChoferKey(c.origenId) === norm)
+    );
     if (matchCfg?.rhId) return matchCfg.rhId;
-    return CHOFER_RH_MAP[upper] || null;
+    if (CHOFER_RH_MAP[norm]) return CHOFER_RH_MAP[norm];
+    const first = norm.split(' ')[0] || '';
+    if (first.length >= 3 && CHOFER_RH_MAP[first]) return CHOFER_RH_MAP[first];
+    return null;
   }, [choferesActivos, choferes]);
 
   const buildPedidoExtra = useCallback((p: Partial<Pedido>) => ({
@@ -580,6 +670,14 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
 
     // Merge choferes + choferes_activos
     const rawChoferes = Array.isArray(boot.choferes) ? boot.choferes : [];
+    const resolveChoferLabelFromRh = (rhId?: string | null): string => {
+      if (!rhId) return '';
+      const rhLower = String(rhId).trim().toLowerCase();
+      const fromAct = rawChofActivos.find(c => (c.rh_id || '').trim().toLowerCase() === rhLower);
+      if (fromAct?.nombre) return fromAct.nombre;
+      return CHOFER_RH_REVERSE[rhLower] || '';
+    };
+
     const choferByKey = new Map<string, ChoferConfig>();
     rawChofActivos.forEach((c) => {
       if (!c.rh_id) return;
@@ -594,11 +692,32 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
       });
     });
     rawChoferes.forEach((c: any) => {
-      const rhId = String(c.rh_id || '').trim();
+      const rawNombre = String(c.nombre || c.datos?.nombre || '').trim();
       const origenId = String(c.origen_id || '').trim();
+      let rhId =
+        String(c.rh_id || '').trim() ||
+        CHOFER_RH_MAP[normalizeChoferKey(rawNombre || origenId)] ||
+        '';
+      if (!rhId && (rawNombre || origenId)) {
+        const normRaw = normalizeChoferKey(rawNombre || origenId);
+        const exactAct = rawChofActivos.find(a => normalizeChoferKey(a.nombre) === normRaw);
+        if (exactAct?.rh_id) {
+          rhId = exactAct.rh_id;
+        } else {
+          const firstRaw = normRaw.split(' ')[0] || '';
+          if (firstRaw.length >= 3) {
+            const firstMatches = rawChofActivos.filter(
+              a => (normalizeChoferKey(a.nombre).split(' ')[0] || '') === firstRaw
+            );
+            if (firstMatches.length === 1 && firstMatches[0].rh_id) {
+              rhId = firstMatches[0].rh_id;
+            }
+          }
+        }
+      }
       const key = (rhId || origenId).toLowerCase();
       const existing = choferByKey.get(key);
-      const nombre = c.nombre || existing?.nombre || (c.datos?.nombre) || origenId || rhId;
+      const nombre = existing?.nombre || rawNombre || origenId || rhId;
       choferByKey.set(key, {
         id: origenId || rhId || existing?.id || nombre,
         rhId: rhId || existing?.rhId,
@@ -625,11 +744,21 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
         (sucursalOriginal && String(sucursalOriginal).trim()) ||
         (sucursalRhId ? TIENDA_RH_REVERSE[String(sucursalRhId).toLowerCase()] : '') ||
         '';
+      const choferRhId = row.chofer_rh_id ?? base.choferRhId ?? null;
+      const choferOriginal = row.chofer_original ?? base.choferOriginal ?? null;
+      const choferResolved =
+        (base.chofer && String(base.chofer).trim()) ||
+        (choferOriginal && String(choferOriginal).trim()) ||
+        resolveChoferLabelFromRh(choferRhId) ||
+        '';
       return {
         ...base,
         tienda: tiendaResolved,
         sucursalRhId,
         sucursalOriginal,
+        chofer: choferResolved,
+        choferRhId,
+        choferOriginal,
         crmClientId: row.crm_client_id ?? base.crmClientId ?? null,
         estatus: (row.estatus || base.estatus || 'CARGADO') as Pedido['estatus']
       };
@@ -646,11 +775,21 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
         (sucursalOriginal && String(sucursalOriginal).trim()) ||
         (sucursalRhId ? TIENDA_RH_REVERSE[String(sucursalRhId).toLowerCase()] : '') ||
         '';
+      const choferRhId = row.chofer_rh_id ?? base.choferRhId ?? null;
+      const choferOriginal = row.chofer_original ?? base.choferOriginal ?? null;
+      const choferResolved =
+        (base.chofer && String(base.chofer).trim()) ||
+        (choferOriginal && String(choferOriginal).trim()) ||
+        resolveChoferLabelFromRh(choferRhId) ||
+        '';
       return {
         ...base,
         tienda: tiendaResolved,
         sucursalRhId,
         sucursalOriginal,
+        chofer: choferResolved,
+        choferRhId,
+        choferOriginal,
         crmClientId: row.crm_client_id ?? base.crmClientId ?? null,
         estatus: (row.estatus || base.estatus || 'FINALIZADO') as Pedido['estatus']
       };
@@ -660,8 +799,18 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
     // Recolecciones
     const parsedRecs: Recoleccion[] = (Array.isArray(boot.recolecciones) ? boot.recolecciones : []).map((row: any) => {
       const base = unpackRowDatos<Recoleccion>(row, 'id');
+      const choferRhId = row.chofer_rh_id ?? base.choferRhId ?? null;
+      const choferOriginal = row.chofer_original ?? base.choferOriginal ?? null;
+      const choferResolved =
+        (base.chofer && String(base.chofer).trim()) ||
+        (choferOriginal && String(choferOriginal).trim()) ||
+        resolveChoferLabelFromRh(choferRhId) ||
+        '';
       return {
         ...base,
+        chofer: choferResolved,
+        choferRhId,
+        choferOriginal,
         estatus: (row.estatus || base.estatus || 'SOLICITADO') as Recoleccion['estatus']
       };
     });
@@ -670,8 +819,18 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
     // Historial Recolecciones
     const parsedHistR: HistorialRecoleccion[] = (Array.isArray(boot.historial_recolecciones) ? boot.historial_recolecciones : []).map((row: any) => {
       const base = unpackRowDatos<HistorialRecoleccion>(row, 'id');
+      const choferRhId = row.chofer_rh_id ?? base.choferRhId ?? null;
+      const choferOriginal = row.chofer_original ?? base.choferOriginal ?? null;
+      const choferResolved =
+        (base.chofer && String(base.chofer).trim()) ||
+        (choferOriginal && String(choferOriginal).trim()) ||
+        resolveChoferLabelFromRh(choferRhId) ||
+        '';
       return {
         ...base,
+        chofer: choferResolved,
+        choferRhId,
+        choferOriginal,
         estatus: (row.estatus || base.estatus || 'FINALIZADO') as Recoleccion['estatus']
       };
     });
@@ -696,16 +855,39 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
     setUnidades(parsedUnidades);
 
     // Logs
-    const parsedLogs: LogRuta[] = (Array.isArray(boot.logs) ? boot.logs : []).map((row: any) =>
-      unpackRowDatos<LogRuta>(row, 'id')
-    );
+    const parsedLogs: LogRuta[] = (Array.isArray(boot.logs) ? boot.logs : []).map((row: any) => {
+      const base = unpackRowDatos<LogRuta>(row, 'id');
+      const choferRhId = row.chofer_rh_id ?? base.choferRhId ?? null;
+      const choferOriginal = row.chofer_original ?? base.choferOriginal ?? null;
+      const choferResolved =
+        (base.chofer && String(base.chofer).trim()) ||
+        (choferOriginal && String(choferOriginal).trim()) ||
+        resolveChoferLabelFromRh(choferRhId) ||
+        '';
+      return {
+        ...base,
+        chofer: choferResolved,
+        choferRhId,
+        choferOriginal
+      };
+    });
     setLogs(parsedLogs);
 
     // Kilometrajes
     const parsedKm: KilometrajeRegistro[] = (Array.isArray(boot.kilometrajes) ? boot.kilometrajes : []).map((row: any) => {
       const base = unpackRowDatos<KilometrajeRegistro>(row, 'id');
+      const choferRhId = row.chofer_rh_id ?? base.choferRhId ?? null;
+      const choferOriginal = row.chofer_original ?? base.choferOriginal ?? null;
+      const choferResolved =
+        (base.chofer && String(base.chofer).trim()) ||
+        (choferOriginal && String(choferOriginal).trim()) ||
+        resolveChoferLabelFromRh(choferRhId) ||
+        '';
       return {
         ...base,
+        chofer: choferResolved,
+        choferRhId,
+        choferOriginal,
         unidadId: row.unidad_id || base.unidadId || ''
       };
     });
@@ -1236,11 +1418,10 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
   const obtenerSiguienteOrdenGlobal = (chofer: string, fecha: string): number => {
     if (!chofer || !fecha) return 1;
     const targetDate = normalizarFecha(fecha);
-    const choferKey = chofer.trim().toUpperCase();
     let maxOrden = 0;
 
     pedidos.forEach(p => {
-      if (p.chofer?.trim().toUpperCase() === choferKey &&
+      if (matchChoferRecord(p, chofer, choferes) &&
           normalizarFecha(p.dateenv || '') === targetDate &&
           p.estatus === 'PROGRAMADO') {
         const ord = Number(p.orden) || 0;
@@ -1250,7 +1431,7 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
 
     recolecciones.forEach(r => {
       const rDate = r.fechaReal || r.fechaDisponible || '';
-      if (r.chofer?.trim().toUpperCase() === choferKey &&
+      if (matchChoferRecord(r, chofer, choferes) &&
           normalizarFecha(rDate) === targetDate &&
           r.estatus === 'PROGRAMADO') {
         const ord = Number(r.orden) || 0;
@@ -1264,13 +1445,12 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
   const moverOrden = (payload: { chofer: string; fecha: string; idActual: string; hojaActual: 'ENTREGAS' | 'RECOLECCIONES'; ordenSolicitado: number }): { ok: boolean; ordenFinal: number } => {
     const { chofer, fecha, idActual, hojaActual, ordenSolicitado } = payload;
     const targetDate = normalizarFecha(fecha);
-    const choferKey = chofer.trim().toUpperCase();
 
     const virtualList: Array<{ id: string; hoja: 'ENTREGAS' | 'RECOLECCIONES'; ordenActual: number | null }> = [];
 
     pedidos.forEach(p => {
       if (p.ticket !== idActual &&
-          p.chofer?.trim().toUpperCase() === choferKey &&
+          matchChoferRecord(p, chofer, choferes) &&
           normalizarFecha(p.dateenv || '') === targetDate &&
           p.estatus === 'PROGRAMADO') {
         virtualList.push({ id: p.ticket, hoja: 'ENTREGAS', ordenActual: p.orden ?? null });
@@ -1280,7 +1460,7 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
     recolecciones.forEach(r => {
       const rDate = r.fechaReal || r.fechaDisponible || '';
       if (r.id !== idActual &&
-          r.chofer?.trim().toUpperCase() === choferKey &&
+          matchChoferRecord(r, chofer, choferes) &&
           normalizarFecha(rDate) === targetDate &&
           r.estatus === 'PROGRAMADO') {
         virtualList.push({ id: r.id, hoja: 'RECOLECCIONES', ordenActual: r.orden ?? null });
@@ -1333,13 +1513,12 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
   const liberarOrden = (payload: { chofer: string; fecha: string; idActual: string; hojaActual: 'ENTREGAS' | 'RECOLECCIONES' }): { ok: boolean } => {
     const { chofer, fecha, idActual, hojaActual } = payload;
     const targetDate = normalizarFecha(fecha);
-    const choferKey = chofer.trim().toUpperCase();
 
     const virtualList: Array<{ id: string; hoja: 'ENTREGAS' | 'RECOLECCIONES'; ordenActual: number | null }> = [];
 
     pedidos.forEach(p => {
       if (p.ticket !== idActual &&
-          p.chofer?.trim().toUpperCase() === choferKey &&
+          matchChoferRecord(p, chofer, choferes) &&
           normalizarFecha(p.dateenv || '') === targetDate &&
           p.estatus === 'PROGRAMADO') {
         virtualList.push({ id: p.ticket, hoja: 'ENTREGAS', ordenActual: p.orden ?? null });
@@ -1349,7 +1528,7 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
     recolecciones.forEach(r => {
       const rDate = r.fechaReal || r.fechaDisponible || '';
       if (r.id !== idActual &&
-          r.chofer?.trim().toUpperCase() === choferKey &&
+          matchChoferRecord(r, chofer, choferes) &&
           normalizarFecha(rDate) === targetDate &&
           r.estatus === 'PROGRAMADO') {
         virtualList.push({ id: r.id, hoja: 'RECOLECCIONES', ordenActual: r.orden ?? null });
@@ -1885,14 +2064,12 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
 
   const obtenerTareasChofer = (nombre: string): Array<any> => {
     const res: any[] = [];
-    const nombreB = nombre.trim().toLowerCase();
-    if (!nombreB) return [];
+    if (!nombre || !nombre.trim()) return [];
 
     const todayStr = getMexicoCityDateStr();
 
     pedidos.forEach(p => {
       if (p.tipoEnvio === 'PAQUETERIA') return;
-      const choferP = (p.chofer || '').trim().toLowerCase();
 
       const offlineItems = offlineQueue.filter(item => item.id === p.ticket && item.hoja === 'DB_PEDIDOS');
       const latestOffline = offlineItems.length > 0 ? offlineItems[offlineItems.length - 1] : null;
@@ -1904,7 +2081,7 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
       const esActivoTransito = (estatusP === 'EN RUTA' || estatusP === 'CARGADO' || (estatusP === 'PROGRAMADO' && (!fechaNorm || fechaNorm <= todayStr)));
 
       if (
-        choferP === nombreB &&
+        matchChoferRecord(p, nombre, choferes) &&
         estatusP !== 'FINALIZADO' &&
         estatusP !== 'REPROGRAMAR POR INCIDENCIA' &&
         estatusP !== 'CORREGIR DATOS' &&
@@ -1932,8 +2109,6 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
     });
 
     recolecciones.forEach(r => {
-      const choferR = (r.chofer || '').trim().toLowerCase();
-
       const offlineItems = offlineQueue.filter(item => item.id === r.id && item.hoja === 'DB_RECOLECCIONES');
       const latestOffline = offlineItems.length > 0 ? offlineItems[offlineItems.length - 1] : null;
       const estatus = latestOffline ? latestOffline.nuevoEstatus : r.estatus;
@@ -1945,7 +2120,7 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
       const esActivoTransito = (estatusR === 'EN RUTA' || (estatusR === 'PROGRAMADO' && (!fechaNorm || fechaNorm <= todayStr)));
 
       if (
-        choferR === nombreB &&
+        matchChoferRecord(r, nombre, choferes) &&
         estatusR !== 'FINALIZADO' &&
         estatusR !== 'RECOLECTADO' &&
         estatusR !== 'REPROGRAMAR POR INCIDENCIA' &&
@@ -2093,8 +2268,9 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
         }
 
         // Update driver GPS location
-        const dName = d.chofer.toLowerCase();
-        const ch = choferes.find(c => c.nombre.toLowerCase() === dName);
+        const ch = choferes.find(c =>
+          matchChoferRecord({ chofer: c.nombre, choferRhId: c.rhId, choferOriginal: c.origenId }, d.chofer, choferes)
+        );
         if (ch) {
           await rpcUpsert(
             'choferes',
@@ -2285,7 +2461,7 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
     }
 
     ruta.forEach(item => {
-      const logEntry = logs.find(l => l.ticketId === item.id && l.chofer?.trim().toUpperCase() === nombreChofer.trim().toUpperCase());
+      const logEntry = logs.find(l => l.ticketId === item.id && matchChoferRecord(l, nombreChofer, choferes));
       const estatusUpper = (item.estatus || '').toUpperCase();
       let tieneHoraInicio = estatusUpper === 'EN RUTA' || estatusUpper === 'FINALIZADO' || estatusUpper === 'RECOLECTADO';
       let tieneHoraFin = estatusUpper === 'FINALIZADO' || estatusUpper === 'RECOLECTADO';
@@ -2375,7 +2551,6 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
 
   const obtenerProyeccionRuta = (nombreChofer: string, fechaFila: string, ticketStartingNow?: string) => {
     const targetDate = normalizarFecha(fechaFila || new Date());
-    const choferKey = nombreChofer.trim().toUpperCase();
     const rutaUnificada: any[] = [];
 
     pedidos.forEach(p => {
@@ -2384,7 +2559,7 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
         p.estatus !== 'EN PAQUETERÍA' &&
         p.estatus !== 'CORREGIR DATOS' &&
         p.estatus !== 'RECARGADO' &&
-        p.chofer?.trim().toUpperCase() === choferKey &&
+        matchChoferRecord(p, nombreChofer, choferes) &&
         normalizarFecha(p.dateenv || '') === targetDate &&
         p.estatus !== 'REPROGRAMAR POR INCIDENCIA'
       ) {
@@ -2405,7 +2580,7 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
 
     recolecciones.forEach(r => {
       const rDate = r.fechaReal || r.fechaDisponible;
-      if (r.chofer?.trim().toUpperCase() === choferKey && normalizarFecha(rDate || '') === targetDate) {
+      if (matchChoferRecord(r, nombreChofer, choferes) && normalizarFecha(rDate || '') === targetDate) {
         rutaUnificada.push({
           id: r.id,
           tipo: 'RECOLECCIÓN',
@@ -2425,7 +2600,7 @@ export const LogistikaProvider: React.FC<LogistikaProviderProps> = ({
 
     let earliestActivity: Date | null = null;
     rutaUnificada.forEach(item => {
-      const logEntry = logs.find(l => l.ticketId === item.id && l.chofer?.trim().toUpperCase() === choferKey);
+      const logEntry = logs.find(l => l.ticketId === item.id && matchChoferRecord(l, nombreChofer, choferes));
       if (logEntry?.horaInicio) {
         const d = new Date(logEntry.horaInicio);
         if (!earliestActivity || d < earliestActivity) earliestActivity = d;

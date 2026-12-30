@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useLogistika, formatedDisplayDate, formatedDisplayDateTime, normalizarFecha } from '../context/LogistikaContext';
+import { useLogistika, formatedDisplayDate, formatedDisplayDateTime, normalizarFecha, matchChoferRecord } from '../context/LogistikaContext';
 import { Pedido, Recoleccion, ChoferConfig, ProveedorConfig, PaqueteriaConfig, TiendaConfig, UnidadConfig } from '../types';
 import { Truck, MapPin, Search, Plus, Settings, Eye, Clock, Calendar, CheckCircle2, ChevronRight, X, Edit2, Trash2, Camera, FileText, Fuel, DollarSign, AlertTriangle, Package, Phone } from 'lucide-react';
 import Swal from 'sweetalert2';
@@ -149,7 +149,10 @@ export const Logistica: React.FC = () => {
     const isPaq = p.tipoEnvio === 'PAQUETERIA' || p.estatus === 'EN PAQUETERÍA' || Boolean(p.paqueteriaNombre);
     setEditModalidadEnvio(isPaq ? 'PAQUETERIA' : 'CHOFER');
     setEditFechaEnvio(p.dateenv ? normalizarFecha(p.dateenv) : getTodayMexicoStr());
-    setEditChofer(p.chofer || '');
+    const matchedChofer = p.chofer || p.choferRhId || p.choferOriginal
+      ? choferes.find(c => matchChoferRecord(p, c.nombre, choferes))
+      : undefined;
+    setEditChofer(matchedChofer?.nombre || p.chofer || '');
     setEditEstatusLog(
       p.estatus === 'REPROGRAMAR POR INCIDENCIA'
         ? 'PROGRAMADO'
@@ -443,7 +446,10 @@ export const Logistica: React.FC = () => {
   // OPEN EDIT FOR RECOLLECTIONS SERVICES
   const handleOpenRec = (r: Recoleccion) => {
     setSelectedRec(r);
-    setEditChoferRec(r.chofer || '');
+    const matchedChoferRec = r.chofer || r.choferRhId || r.choferOriginal
+      ? choferes.find(c => matchChoferRecord(r, c.nombre, choferes))
+      : undefined;
+    setEditChoferRec(matchedChoferRec?.nombre || r.chofer || '');
     // Translate date display safely
     setEditFechaRec(r.fechaReal || r.fechaDisponible || '');
     setEditEstatusRec(r.estatus === 'REPROGRAMAR POR INCIDENCIA' ? 'PROGRAMADO' : r.estatus);

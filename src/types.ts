@@ -50,6 +50,8 @@ export interface Pedido {
   crmClientId?: string | null; // Optional read-only link to crm_clients.id
   sucursalRhId?: string | null; // Official Supabase sucursal_rh_id column
   sucursalOriginal?: string | null; // Original Firebase store label preserved in Supabase
+  choferRhId?: string | null; // Official Supabase chofer_rh_id column
+  choferOriginal?: string | null; // Original Firebase driver label preserved in Supabase
 }
 
 export interface Recoleccion {
@@ -78,6 +80,8 @@ export interface Recoleccion {
   incidenciaChofer?: string; // Driver associated with incidence
   incidenciaReportadoPor?: string; // CHOFER | LOGISTICA | ADMIN
   incidenciaFotos?: string[]; // Optional photo evidence attached to incidence
+  choferRhId?: string | null;
+  choferOriginal?: string | null;
 }
 
 export interface KilometrajeRegistro {
@@ -88,6 +92,8 @@ export interface KilometrajeRegistro {
   fechaAlta: string;
   unidadId?: string; // vehicle linked to this reading
   kmValue?: number; // numeric mileage reading
+  choferRhId?: string | null;
+  choferOriginal?: string | null;
 }
 
 export interface MantenimientoRegistro {
@@ -187,6 +193,8 @@ export interface LogRuta {
   incidenciaMotivo?: string;
   incidenciaDetalle?: string;
   recibio?: string;
+  choferRhId?: string | null;
+  choferOriginal?: string | null;
 }
 
 export interface HistorialEntrega extends Pedido {
